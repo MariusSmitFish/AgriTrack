@@ -8,7 +8,7 @@ import type { Animal, AnimalStatus, StudbookSchedule } from '../../lib/types'
 import {
   animalLabel,
   animalsWithExactTag,
-  compareAnimalsForList,
+  compareAnimalsByNumber,
   deleteAnimal,
   exactTagQuery,
   formatAnimalId,
@@ -133,6 +133,7 @@ type StatusFilter = 'all' | AnimalStatus
 type SexFilter = 'all' | 'female' | 'male' | 'unknown'
 type ParentsFilter = 'all' | 'both' | 'missing'
 type StudbookFilter = 'all' | 'none' | StudbookSchedule
+type NumberSort = 'desc' | 'asc'
 
 function recordedStatus(animal: Animal): AnimalStatus {
   return animal.status ?? 'active'
@@ -194,6 +195,7 @@ export function AnimalsPage() {
   const [parentsFilter, setParentsFilter] = useState<ParentsFilter>('all')
   const [speciesFilter, setSpeciesFilter] = useState('all')
   const [studbookFilter, setStudbookFilter] = useState<StudbookFilter>('all')
+  const [numberSort, setNumberSort] = useState<NumberSort>('desc')
   const deferredQuery = useDeferredValue(query)
 
   const downloadTemplate = async () => {
@@ -352,9 +354,9 @@ export function AnimalsPage() {
         parentLabel(animal.sire_id),
         animal.notes,
       ])
-      return [...matched].sort(compareAnimalsForList)
+      return [...matched].sort((a, b) => compareAnimalsByNumber(a, b, numberSort))
     },
-    [baseAnimals, deferredQuery, exactTag],
+    [baseAnimals, deferredQuery, exactTag, numberSort],
   )
 
   const {
@@ -366,7 +368,7 @@ export function AnimalsPage() {
     start,
     end,
   } = useClientPagination(filteredAnimals, {
-    resetKey: `${deferredQuery}:${statusFilter}:${sexFilter}:${placeFilter}:${breedFilter}:${parentsFilter}:${speciesFilter}:${studbookFilter}`,
+    resetKey: `${deferredQuery}:${statusFilter}:${sexFilter}:${placeFilter}:${breedFilter}:${parentsFilter}:${speciesFilter}:${studbookFilter}:${numberSort}`,
     pageSize: 20,
   })
 
@@ -385,7 +387,7 @@ export function AnimalsPage() {
         'Species',
         'Status',
         'Birth date',
-        'Lives at',
+        'Location',
         'Dam',
         'Sire',
         'Notes',
@@ -492,6 +494,14 @@ export function AnimalsPage() {
             />
 
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
+              <FilterSelect
+                label="Sort by animal number"
+                value={numberSort}
+                onChange={(value) => setNumberSort(value as NumberSort)}
+              >
+                <option value="desc">Animal number: high to low</option>
+                <option value="asc">Animal number: low to high</option>
+              </FilterSelect>
               <FilterSelect
                 label="Status"
                 value={statusFilter}
@@ -635,7 +645,7 @@ export function AnimalsPage() {
                       fields={[
                         { label: 'Tag number', value: formatTagNumber(animal) ?? '—' },
                         { label: 'Sex', value: formatAnimalSex(animal.sex) },
-                        { label: 'Lives at', value: placeFor(animal) },
+                        { label: 'Location', value: placeFor(animal) },
                         { label: 'Status', value: formatAnimalStatus(animal.status) },
                         { label: 'Studbook', value: animal.studbook_schedule ?? '—' },
                       ]}
@@ -674,7 +684,7 @@ export function AnimalsPage() {
                       <th className="pb-2 font-medium">Tag number</th>
                       <th className="pb-2 font-medium">Name</th>
                       <th className="pb-2 font-medium">Sex</th>
-                      <th className="pb-2 font-medium">Lives at</th>
+                      <th className="pb-2 font-medium">Location</th>
                       <th className="pb-2 font-medium">Status</th>
                       <th className="pb-2 font-medium">Studbook</th>
                       <th className="pb-2 font-medium"></th>

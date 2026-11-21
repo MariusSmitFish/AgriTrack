@@ -276,12 +276,12 @@ export function AnimalDetailPage() {
       .eq('id', animal.id)
 
     if (updateError) {
-      setError(friendlyError(updateError, 'Could not update the living place.'))
+      setError(friendlyError(updateError, 'Could not update the location.'))
       setSavingPlace(false)
       return
     }
 
-    setSuccess('Living place updated.')
+    setSuccess('Location updated.')
     await loadAnimal(false)
     setSavingPlace(false)
   }
@@ -534,10 +534,10 @@ export function AnimalDetailPage() {
         <div className="min-w-0 flex-1">
           <PageHeader
             title={animalLabel(animal)}
-            description="Update this animal’s details, place, and records."
+            description="Update this animal’s details, location, and records."
           />
           <p className="mt-2 text-sm text-soil-700 print:hidden">
-            <span className="font-semibold text-soil-800">Lives at </span>
+            <span className="font-semibold text-soil-800">Location </span>
             {placeDisplay}
           </p>
         </div>
@@ -808,7 +808,7 @@ export function AnimalDetailPage() {
       </CollapsibleCard>
 
       <CollapsibleCard
-        title="Living place"
+        title="Location"
         description={
           placeDisplay === '—'
             ? 'Assign this animal to a location and camp.'
@@ -849,7 +849,7 @@ export function AnimalDetailPage() {
           </Select>
           <div className="md:col-span-2">
             <Button type="submit" disabled={savingPlace} className="w-full sm:w-auto">
-              {savingPlace ? 'Saving...' : 'Save living place'}
+              {savingPlace ? 'Saving...' : 'Save location'}
             </Button>
           </div>
         </form>

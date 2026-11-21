@@ -103,7 +103,7 @@ export function AnimalPrintCard({ animal, herdAnimals, placeDisplay }: AnimalPri
                 value: [animal.buyer_name, animal.buyer_surname].filter(Boolean).join(' ') || '—',
               },
               { label: 'Sale notes', value: animal.sale_notes ?? '—' },
-              { label: 'Lives at', value: placeDisplay },
+              { label: 'Location', value: placeDisplay },
               { label: 'Dam', value: damLabel },
               { label: 'Sire', value: sireLabel },
               { label: 'Color / markings', value: animal.color_markings ?? '—' },

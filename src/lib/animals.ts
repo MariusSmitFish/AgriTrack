@@ -306,6 +306,33 @@ function hasRecordedParent(id: string | null, label: string | null) {
   return Boolean(id) || Boolean(label?.trim())
 }
 
+export type AnimalNumberOrder = 'asc' | 'desc'
+
+function animalNumberRank(animal: Animal) {
+  const { stud, year, number } = normalizedIdentity(animal, true)
+  const studN = stud ? Number(stud) : Number.NaN
+  const yearN = year ? Number(year) : Number.NaN
+  const numberN = number ? Number(number) : Number.NaN
+  return {
+    has: Number.isFinite(numberN) || Number.isFinite(yearN) || Number.isFinite(studN),
+    studN: Number.isFinite(studN) ? studN : -1,
+    yearN: Number.isFinite(yearN) ? yearN : -1,
+    numberN: Number.isFinite(numberN) ? numberN : -1,
+  }
+}
+
+/** Herd list order by animal ID: stud, then year, then number. Animals with no number stay last. */
+export function compareAnimalsByNumber(a: Animal, b: Animal, order: AnimalNumberOrder = 'desc') {
+  const left = animalNumberRank(a)
+  const right = animalNumberRank(b)
+  if (left.has !== right.has) return left.has ? -1 : 1
+  const sign = order === 'asc' ? 1 : -1
+  if (left.studN !== right.studN) return (left.studN - right.studN) * sign
+  if (left.yearN !== right.yearN) return (left.yearN - right.yearN) * sign
+  if (left.numberN !== right.numberN) return (left.numberN - right.numberN) * sign
+  return animalLabel(a).localeCompare(animalLabel(b))
+}
+
 /** Active animals first, then animals with both parents, then one parent, then none. */
 export function compareAnimalsForList(a: Animal, b: Animal) {
   const activeRank = (animal: Animal) => (!animal.status || animal.status === 'active' ? 0 : 1)
