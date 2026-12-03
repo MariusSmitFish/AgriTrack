@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { AnimalWeight, AnimalWeightFormData } from '../../lib/types'
 import {
   bodyConditionOptions,
@@ -14,6 +14,7 @@ import {
   updateAnimalWeight,
   weightChangeKg,
 } from '../../lib/weights'
+import { dateInputValue } from '../../lib/inoculations'
 import { filterBySearch } from '../../lib/search'
 import { useClientPagination } from '../../lib/pagination'
 import { useOfflineRead } from '../../contexts/OfflineContext'
@@ -48,6 +49,13 @@ export function AnimalWeightsPanel({ animalId, companyId, userId }: AnimalWeight
   const [success, setSuccess] = useState('')
   const [query, setQuery] = useState('')
   const deferredQuery = useDeferredValue(query)
+  const formRef = useRef<HTMLFormElement>(null)
+
+  const showForm = () => {
+    window.setTimeout(() => {
+      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }, 0)
+  }
 
   const filteredRecords = useMemo(
     () =>
@@ -150,21 +158,27 @@ export function AnimalWeightsPanel({ animalId, companyId, userId }: AnimalWeight
       resetForm()
     } catch (err) {
       setError(friendlyError(err, 'Failed to save weight'))
+      showForm()
     } finally {
       setSubmitting(false)
     }
   }
 
   const startEdit = (record: AnimalWeight) => {
+    if (readOnly) {
+      setError('You are offline. Weights are view only until the connection returns.')
+      return
+    }
     setEditingId(record.id)
     setForm({
-      weighed_at: record.weighed_at,
+      weighed_at: dateInputValue(record.weighed_at),
       weight_kg: String(record.weight_kg),
       body_condition: record.body_condition == null ? '' : String(record.body_condition),
       notes: record.notes ?? '',
     })
     setSuccess('')
     setError('')
+    showForm()
   }
 
   const handleDelete = async (record: AnimalWeight) => {
@@ -211,15 +225,23 @@ export function AnimalWeightsPanel({ animalId, companyId, userId }: AnimalWeight
 
       {!readOnly && (
       <form
+        ref={formRef}
+        noValidate
         onSubmit={handleSubmit}
-        className="section-inset mt-4 grid grid-cols-1 gap-4 rounded-2xl p-4 md:grid-cols-2"
+        className={`section-inset mt-4 grid grid-cols-1 gap-4 rounded-2xl p-4 md:grid-cols-2 ${
+          editingId ? 'ring-2 ring-pasture-300' : ''
+        }`}
       >
+        {editingId && (
+          <p className="text-sm font-semibold text-pasture-800 md:col-span-2">
+            Editing the weigh-in from {formatWeightDate(form.weighed_at)}.
+          </p>
+        )}
         <Input
           label="Date weighed"
           type="date"
           value={form.weighed_at}
           onChange={(e) => set('weighed_at', e.target.value)}
-          required
         />
         <Input
           label="Weight (kg)"
@@ -228,13 +250,11 @@ export function AnimalWeightsPanel({ animalId, companyId, userId }: AnimalWeight
           value={form.weight_kg}
           onChange={(e) => set('weight_kg', e.target.value)}
           placeholder="e.g. 42.5"
-          required
         />
         <Select
           label="Body condition"
           value={form.body_condition}
           onChange={(e) => set('body_condition', e.target.value)}
-          required
         >
           <option value="">Select</option>
           {bodyConditionOptions.map((score) => (
@@ -312,6 +332,7 @@ export function AnimalWeightsPanel({ animalId, companyId, userId }: AnimalWeight
                         { label: 'Notes', value: record.notes ?? '—' },
                       ]}
                       action={
+                        readOnly ? undefined : (
                         <div className="flex flex-col items-end gap-1">
                           <button
                             type="button"
@@ -328,6 +349,7 @@ export function AnimalWeightsPanel({ animalId, companyId, userId }: AnimalWeight
                             Delete
                           </button>
                         </div>
+                        )
                       }
                     />
                   )
@@ -370,8 +392,12 @@ export function AnimalWeightsPanel({ animalId, companyId, userId }: AnimalWeight
                         <td className="py-3 text-soil-600">
                           {formatBodyCondition(record.body_condition)}
                         </td>
-                        <td className="py-3 text-soil-600">{record.notes ?? '—'}</td>
-                        <td className="py-3 text-right">
+                        <td className="max-w-[12rem] truncate py-3 text-soil-600">
+                          {record.notes ?? '—'}
+                        </td>
+                        <td className="whitespace-nowrap py-3 text-right">
+                          {!readOnly && (
+                            <>
                           <button
                             type="button"
                             className="mr-3 font-semibold text-pasture-800 hover:text-pasture-700"
@@ -386,6 +412,8 @@ export function AnimalWeightsPanel({ animalId, companyId, userId }: AnimalWeight
                           >
                             Delete
                           </button>
+                            </>
+                          )}
                         </td>
                       </tr>
                     )

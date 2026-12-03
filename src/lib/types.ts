@@ -190,6 +190,7 @@ export interface AnimalInoculationFormData {
   medication: string
   administered_at: string
   next_due_at: string
+  frequency_per_year: string
   batch_number: string
   dosage: string
   administered_by: string

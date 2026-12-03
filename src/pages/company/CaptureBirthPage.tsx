@@ -265,7 +265,7 @@ export function CaptureBirthPage() {
                         onChange={() => selectEvent(event.id)}
                       />
                       <span className="text-sm text-soil-700">
-                        Mated {formatInoculationDate(event.served_at)}
+                        Mating date {formatInoculationDate(event.served_at)}
                         {event.expected_calving_at
                           ? ` · expected ${formatInoculationDate(event.expected_calving_at)}`
                           : ''}

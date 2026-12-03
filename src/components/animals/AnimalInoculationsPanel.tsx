@@ -9,8 +9,10 @@ import {
   formatInoculationDate,
   inoculationDisplayName,
   isInoculationOverdue,
+  nextDueFromFrequency,
   treatmentMedication,
   updateAnimalInoculation,
+  vaccinationFrequencyOptions,
 } from '../../lib/inoculations'
 import { fetchHealthOptions } from '../../lib/healthOptions'
 import { filterBySearch } from '../../lib/search'
@@ -211,7 +213,20 @@ function HealthSection({
     key: K,
     value: AnimalInoculationFormData[K],
   ) => {
-    setForm((prev) => ({ ...prev, [key]: value }))
+    setForm((prev) => {
+      const next = { ...prev, [key]: value }
+      if (key === 'next_due_at') next.frequency_per_year = ''
+      if (key === 'frequency_per_year' && value === '') next.next_due_at = ''
+      const frequency = next.frequency_per_year
+      if (
+        !isTreatment &&
+        frequency &&
+        (key === 'frequency_per_year' || key === 'administered_at')
+      ) {
+        next.next_due_at = nextDueFromFrequency(next.administered_at, frequency)
+      }
+      return next
+    })
   }
 
   const resetForm = () => {
@@ -228,6 +243,7 @@ function HealthSection({
       medication: isTreatment ? treatmentMedication(record) : '',
       administered_at: record.administered_at,
       next_due_at: record.next_due_at ?? '',
+      frequency_per_year: '',
       batch_number: record.batch_number ?? '',
       dosage: record.dosage ?? '',
       administered_by: record.administered_by ?? '',
@@ -266,12 +282,19 @@ function HealthSection({
     setSuccess('')
 
     try {
+      const scheduledFor =
+        !isTreatment && form.frequency_per_year
+          ? nextDueFromFrequency(form.administered_at, form.frequency_per_year)
+          : ''
+      const scheduledNote = scheduledFor
+        ? ` Next one is due ${formatInoculationDate(scheduledFor)}.`
+        : ''
       if (editingId) {
         await updateAnimalInoculation(editingId, form)
-        setSuccess(`${itemLabel} updated.`)
+        setSuccess(`${itemLabel} updated.${scheduledNote}`)
       } else {
         await createAnimalInoculation({ companyId, animalId, userId, form })
-        setSuccess(`${itemLabel} recorded.`)
+        setSuccess(`${itemLabel} recorded.${scheduledNote}`)
       }
       resetForm()
       await onReload()
@@ -311,7 +334,7 @@ function HealthSection({
         <p className="mt-1 text-sm text-soil-500">
           {isTreatment
             ? 'Choose the condition or symptoms and the medication from Configurations. The date defaults to today.'
-            : `Choose a ${noun} from Configurations. The date defaults to today.`}
+            : `Choose a ${noun} from Configurations. The date defaults to today. A times-per-year choice fills in the next due date.`}
         </p>
         <form onSubmit={handleSubmit} className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
           {isTreatment ? (
@@ -393,6 +416,28 @@ function HealthSection({
             onChange={(e) => set('administered_at', e.target.value)}
             required
           />
+          {!isTreatment && (
+            <div>
+              <Select
+                label="Times per year (optional)"
+                id={`${kind}-frequency`}
+                value={form.frequency_per_year}
+                onChange={(e) => set('frequency_per_year', e.target.value)}
+              >
+                <option value="">Do not schedule</option>
+                {vaccinationFrequencyOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </Select>
+              {form.frequency_per_year && form.next_due_at && (
+                <p className="mt-1 text-sm text-soil-500">
+                  Next vaccination is scheduled for {formatInoculationDate(form.next_due_at)}.
+                </p>
+              )}
+            </div>
+          )}
           <Input
             label="Next due date (optional)"
             type="date"

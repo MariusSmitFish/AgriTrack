@@ -1,6 +1,6 @@
 import { supabase } from './supabase'
 import type { AnimalWeight, AnimalWeightFormData } from './types'
-import { todayDateValue, formatInoculationDate } from './inoculations'
+import { todayDateValue, dateInputValue, formatInoculationDate } from './inoculations'
 
 export const bodyConditionOptions = ['1', '2', '3', '4', '5'] as const
 
@@ -56,8 +56,14 @@ export function formatWeightChange(change: number | null) {
   })} kg`
 }
 
+export function parseWeightKg(value: string) {
+  const normalized = value.trim().replace(/\s/g, '').replace(',', '.')
+  if (!/^\d+(\.\d+)?$/.test(normalized)) return Number.NaN
+  return Number(normalized)
+}
+
 export function weightFormToPayload(form: AnimalWeightFormData) {
-  const weight = Number(form.weight_kg)
+  const weight = parseWeightKg(form.weight_kg)
   if (!Number.isFinite(weight) || weight <= 0) {
     throw new Error('Enter a weight greater than zero.')
   }
@@ -67,8 +73,13 @@ export function weightFormToPayload(form: AnimalWeightFormData) {
     throw new Error('Choose a body condition from 1 to 5.')
   }
 
+  const weighedAt = dateInputValue(form.weighed_at)
+  if (!weighedAt) {
+    throw new Error('Enter the date weighed.')
+  }
+
   return {
-    weighed_at: form.weighed_at || todayDateValue(),
+    weighed_at: weighedAt,
     weight_kg: Math.round(weight * 100) / 100,
     body_condition: score,
     notes: form.notes.trim() === '' ? null : form.notes.trim(),
@@ -116,10 +127,13 @@ export async function updateAnimalWeight(id: string, form: AnimalWeightFormData)
     .update(payload)
     .eq('id', id)
     .select('*')
-    .single()
 
   if (error) throw error
-  return normalizeAnimalWeight(data as AnimalWeight)
+  const row = data?.[0]
+  if (!row || data.length !== 1) {
+    throw new Error('That weight could not be saved. Refresh the page and try again.')
+  }
+  return normalizeAnimalWeight(row as AnimalWeight)
 }
 
 export async function deleteAnimalWeight(id: string) {

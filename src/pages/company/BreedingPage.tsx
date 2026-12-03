@@ -262,7 +262,7 @@ export function BreedingPage() {
   const handleExport = () => {
     exportCsv(
       'breeding-events.csv',
-      ['Dam', 'Sire', 'Mated', mixedSpeciesBirthLabels.expectedShort, 'Outcome', 'Offspring', 'Notes'],
+      ['Dam', 'Sire', 'Mating date', mixedSpeciesBirthLabels.expectedShort, 'Outcome', 'Offspring', 'Notes'],
       filteredEvents.map((event) => [
         labelFor(event.dam_id),
         labelFor(event.sire_id),
@@ -334,7 +334,7 @@ export function BreedingPage() {
             ))}
           </Select>
           <Input
-            label="Mated date"
+            label="Mating date"
             type="date"
             value={form.served_at}
             onChange={(e) => set('served_at', e.target.value)}
@@ -453,7 +453,7 @@ export function BreedingPage() {
                       title={labelFor(event.dam_id)}
                       subtitle={`Sire: ${labelFor(event.sire_id)}`}
                       fields={[
-                        { label: 'Mated', value: formatInoculationDate(event.served_at) },
+                        { label: 'Mating date', value: formatInoculationDate(event.served_at) },
                         {
                           label: 'Expected',
                           value: event.expected_calving_at
@@ -516,7 +516,7 @@ export function BreedingPage() {
                     <tr className="border-b border-field-dark text-soil-500">
                       <th className="pb-2 font-medium">Dam</th>
                       <th className="pb-2 font-medium">Sire</th>
-                      <th className="pb-2 font-medium">Mated</th>
+                      <th className="pb-2 font-medium">Mating date</th>
                       <th className="pb-2 font-medium">Expected</th>
                       <th className="pb-2 font-medium">Outcome</th>
                       <th className="pb-2 font-medium"></th>
